@@ -808,6 +808,34 @@ def download(url, force=False):
         return filepath
 
 
+def _run_pip(args=[], module=""):
+    """Runs a pip command: supply a full args list or only the module name."""
+
+    import addonmanager_utilities as utils
+    from subprocess import CalledProcessError
+
+    if not args:
+        vendor_path = utils.get_pip_target_directory()
+        args = [
+            "install",
+            "--upgrade",
+            "--disable-pip-version-check",
+            "--target",
+            vendor_path,
+            module,
+        ]
+    cmd = utils.create_pip_call(args)
+    result = None
+    try:
+        result = utils.run_interruptable_subprocess(cmd)
+    except CalledProcessError as pe:
+        FreeCAD.Console.PrintError(pe.stderr)
+    except Exception as e:
+        text = translate("BIM", "Unable to run pip. Ensure pip is installed on your system.")
+        FreeCAD.Console.PrintError(f"{text} {str(e)}\n")
+    return result
+
+
 def check(objectslist, includehidden=False):
     """check(objectslist,includehidden=False): checks if the given objects contain only solids"""
     objs = Draft.get_group_contents(objectslist)

@@ -44,7 +44,7 @@ def insert(filename, docname, record=None):
     if running in GUI mode, a dialog will pop up to ask the user which
     field to use."""
 
-    if not checkShapeFileLibrary():
+    if checkShapeFileLibrary() is None:
         return
 
     import shapefile
@@ -113,7 +113,7 @@ def insert(filename, docname, record=None):
 def getFields(filename):
     """returns the fields found in the given file"""
 
-    if not checkShapeFileLibrary():
+    if checkShapeFileLibrary() is None:
         return
     import shapefile
 
@@ -127,57 +127,7 @@ def checkShapeFileLibrary():
     try:
         import shapefile
     except Exception:
-        # pinning to pyshp upstream v2.4.1 since in 3.0.0 the path to shapefile.py changes
-        url = (
-            "https://raw.githubusercontent.com/GeospatialPython/pyshp/refs/tags/2.4.1/shapefile.py"
-        )
-        if FreeCAD.GuiUp:
-            import urllib.request
-            import FreeCADGui
-            from PySide import QtGui
-
-            reply = QtGui.QMessageBox.question(
-                FreeCADGui.getMainWindow(),
-                translate("Arch", "Shapefile Module Not Found"),
-                translate(
-                    "Arch",
-                    "The shapefile Python library was not found on your system. Would you like to download it now from %1? It will be placed in your macros folder.",
-                ).replace(
-                    "%1",
-                    '<a href="https://github.com/GeospatialPython/pyshp">https://github.com/GeospatialPython/pyshp</a>',
-                ),
-                QtGui.QMessageBox.Yes | QtGui.QMessageBox.No,
-                QtGui.QMessageBox.No,
-            )
-            if reply == QtGui.QMessageBox.Yes:
-                u = urllib.request.urlopen(url)
-                if not u:
-                    FreeCAD.Console.PrintError(
-                        translate("Arch", "Error: Unable to download from %1").replace("%1", url)
-                        + "\n"
-                    )
-                    return False
-                b = u.read()
-                fp = os.path.join(FreeCAD.getUserMacroDir(True), "shapefile.py")
-                f = pyopen(fp, "wb")
-                f.write(b)
-                f.close()
-            else:
-                FreeCAD.Console.PrintError(
-                    translate("Arch", "Shapefile module not downloaded. Aborting.") + "\n"
-                )
-                return False
-        else:
-            FreeCAD.Console.PrintError(
-                translate("Arch", "Shapefile module not found. Aborting.") + "\n"
-            )
-            FreeCAD.Console.PrintMessage(
-                translate(
-                    "Arch",
-                    "The shapefile library can be downloaded from the following URL and installed in your macros folder:",
-                )
-                + "\n"
-            )
-            FreeCAD.Console.PrintMessage(url)
-            return False
-    return True
+        from ArchCommands import _run_pip
+        
+        result = _run_pip(module="pyshp")
+    return result

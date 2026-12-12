@@ -25,7 +25,6 @@ from packaging.version import Version
 
 import FreeCAD
 import FreeCADGui
-from addonmanager_utilities import create_pip_call
 from . import has_ifcopenshell
 from . import invalidate_ifcopenshell_cache
 
@@ -119,20 +118,11 @@ class IFC_UpdateIOS:
     def install(self):
         """Installs the given version"""
 
-        import addonmanager_utilities as utils
         from PySide import QtCore, QtGui
+        from ArchCommands import _run_pip
 
         QtGui.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
-        vendor_path = utils.get_pip_target_directory()
-        args = [
-            "install",
-            "--upgrade",
-            "--disable-pip-version-check",
-            "--target",
-            vendor_path,
-            "ifcopenshell",
-        ]
-        result = self.run_pip(args)
+        result = _run_pip(module="ifcopenshell")
         QtGui.QApplication.restoreOverrideCursor()
         if result and result.returncode == 0:
             invalidate_ifcopenshell_cache()
@@ -144,24 +134,6 @@ class IFC_UpdateIOS:
                 except Exception:
                     # Observer registration can fail in headless or partially initialized GUI sessions.
                     pass
-        return result
-
-    def run_pip(self, args):
-        """Runs a pip command"""
-
-        import addonmanager_utilities as utils
-        import freecad.utils
-        from subprocess import CalledProcessError
-
-        cmd = create_pip_call(args)
-        result = None
-        try:
-            result = utils.run_interruptable_subprocess(cmd)
-        except CalledProcessError as pe:
-            FreeCAD.Console.PrintError(pe.stderr)
-        except Exception as e:
-            text = translate("BIM", "Unable to run pip. Ensure pip is installed on your system.")
-            FreeCAD.Console.PrintError(f"{text} {str(e)}\n")
         return result
 
     def get_current_version_and_path(self):
